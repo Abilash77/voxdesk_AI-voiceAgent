@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VoxDesk External Website Widget Demo (Cross-Origin)</title>
+    <style>
+      body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #f8fafc; color: #0f172a; }
+      main { max-width: 720px; margin: 64px auto; padding: 32px; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; }
+      h1 { margin: 0 0 8px; font-size: 24px; }
+      p { color: #475569; line-height: 1.6; }
+      code { background: #f1f5f9; padding: 2px 6px; border-radius: 6px; font-size: 13px; }
+      ol { color: #334155; line-height: 1.8; }
+      .meta { margin-top: 20px; padding: 12px 16px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; font-size: 13px; color: #1e40af; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Sample External Storefront — Widget Integration Test</h1>
+      <p>
+        This standalone demo site runs on a <strong>separate origin</strong> (<code>http://localhost:4173</code>)
+        from VoxDesk (<code>http://localhost:3000</code>) to verify cross-origin widget loading, domain allowlists,
+        single-use HMAC <code>jti</code> session tokens, and microphone iframe permissions.
+      </p>
+      <ol>
+        <li>Open VoxDesk at <code>http://localhost:3000</code>, go to <strong>Website Widget</strong>, and add <code>localhost</code> to Allowed Domains.</li>
+        <li>Save &amp; sync your widget configuration. Note your Widget ID (default below: <code>wgt_demo</code>).</li>
+        <li>Click the floating <strong>Talk to Support</strong> button in the bottom-right corner of this page.</li>
+        <li>Verify microphone permission prompt, live response, and that replaying the same token is blocked.</li>
+      </ol>
+      <div class="meta" id="origin-info"></div>
+    </main>
+
+    <script>
+      const params = new URLSearchParams(window.location.search);
+      const voxdeskOrigin = params.get('voxdesk') || 'http://localhost:3000';
+      const widgetId = params.get('widgetId') || 'wgt_demo';
+      document.getElementById('origin-info').textContent =
+        'Host origin: ' + window.location.origin + ' | Loading widget "' + widgetId + '" from ' + voxdeskOrigin + '/widget.js';
+
+      const s = document.createElement('script');
+      s.src = voxdeskOrigin.replace(/\/+$/, '') + '/widget.js';
+      s.setAttribute('data-widget-id', widgetId);
+      s.setAttribute('data-label', 'Talk to Support');
+      s.setAttribute('data-color', '#2563EB');
+      document.body.appendChild(s);
+    </script>
+  </body>
+</html>

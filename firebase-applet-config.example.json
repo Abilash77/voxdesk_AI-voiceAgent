@@ -1,0 +1,7 @@
+{
+  "apiKey": "replace-with-your-firebase-web-api-key",
+  "authDomain": "your-project.firebaseapp.com",
+  "projectId": "your-project",
+  "appId": "replace-with-your-web-app-id",
+  "firestoreDatabaseId": "(default)"
+}

@@ -1,0 +1,71 @@
+{
+  "executedAt": "2026-12-21T17:08:59.298Z",
+  "harness": "ephemeral_in_test_resp2_tcp_server + 2_real_nodejs_child_processes_via_ioredis",
+  "redisTarget": "in_test_resp2_127.0.0.1",
+  "note": "Sandbox lacks redis-server binary; real ioredis TCP protocol and Lua EVAL semantics verified across 2 OS processes. Re-run with REAL_REDIS_URL=redis://127.0.0.1:6379 against real redis:7-alpine in staging/Windows.",
+  "passed": 10,
+  "total": 10,
+  "failed": 0,
+  "results": [
+    {
+      "id": "T1",
+      "title": "Two separate processes report multiInstanceReady=true via Redis PING",
+      "passed": true,
+      "details": "A=redis_distributed, B=redis_distributed"
+    },
+    {
+      "id": "T2",
+      "title": "Unreachable REDIS_URL keeps multiInstanceReady=false honestly",
+      "passed": true,
+      "details": "mode=in_memory_single_instance, ready=false"
+    },
+    {
+      "id": "T3",
+      "title": "Widget token jti replay blocked across Instance A -> Instance B",
+      "passed": true,
+      "details": "A.first=true, B.replay=false"
+    },
+    {
+      "id": "T4",
+      "title": "Distributed rate limit (5 req/min) enforced jointly across A+B",
+      "passed": true,
+      "details": "results=[true,true,true,true,true,false]"
+    },
+    {
+      "id": "T5",
+      "title": "Distributed lock prevents double-booking across concurrent A+B racers",
+      "passed": true,
+      "details": "winners=1/4, backend=redis"
+    },
+    {
+      "id": "T6",
+      "title": "Shared call session visible on Instance B and deletion synced to Instance A",
+      "passed": true,
+      "details": "B.seen=1, A.afterDelete=0"
+    },
+    {
+      "id": "T7",
+      "title": "API key revocation on Instance A immediately rejects key on Instance B",
+      "passed": true,
+      "details": "B.before=true, B.after=false (revoked)"
+    },
+    {
+      "id": "T8",
+      "title": "Idempotent order mutation claimed once across A+B",
+      "passed": true,
+      "details": "A.claimed=true, B.claimed=false"
+    },
+    {
+      "id": "T9",
+      "title": "Distributed spending hard cap ($0.10) enforced atomically across A+B",
+      "passed": true,
+      "details": "afterA=$0.06 (true), afterB=$0.11 (false)"
+    },
+    {
+      "id": "T10",
+      "title": "isDomainAuthorized correctly strips :port from allowedDomains entries",
+      "passed": true,
+      "details": "authorized=true"
+    }
+  ]
+}

@@ -1,0 +1,298 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    function isVerifiedOwner(ownerId) {
+      return isOwner(ownerId) && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isStr(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isOptStr(data, key, maxLen) {
+      return !(key in data) || isStr(data[key], maxLen);
+    }
+
+    // Validation Blueprints
+    function isValidWorkspace(data, ownerId) {
+      return data.ownerId == ownerId
+        && data.ownerId is string && data.ownerId.size() <= 128
+        && data.workspaceName is string && data.workspaceName.size() >= 1 && data.workspaceName.size() <= 120
+        && data.defaultLanguage in ['auto', 'en', 'hi', 'te']
+        && data.recordingConsentRequired is bool
+        && data.strictPrivacyGuard is bool
+        && data.seeded is bool
+        && isStr(data.createdAt, 64)
+        && isStr(data.updatedAt, 64)
+        && isOptStr(data, 'emergencyNumber', 64)
+        && isOptStr(data, 'preferredModel', 64)
+        && (!('voiceEngine' in data) || data.voiceEngine in ['gemini_live', 'local_engine'])
+        && isOptStr(data, 'activeOrgId', 128)
+        && (!('onboardingCompleted' in data) || data.onboardingCompleted is bool)
+        && (!('currency' in data) || data.currency in ['INR', 'USD']);
+    }
+
+    function isValidAgent(data, ownerId) {
+      return data.ownerId == ownerId
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 140
+        && data.industry in ['ecommerce', 'hospital', 'custom']
+        && data.voiceName is string && data.voiceName.size() >= 1 && data.voiceName.size() <= 80
+        && data.voiceGender in ['female', 'male']
+        && data.language in ['auto', 'en', 'hi', 'te']
+        && isStr(data.systemPrompt, 8000)
+        && isStr(data.createdAt, 64)
+        && isStr(data.updatedAt, 64)
+        && isOptStr(data, 'personality', 1000)
+        && isOptStr(data, 'greetingMessage', 1000)
+        && isOptStr(data, 'businessInfo', 4000)
+        && isOptStr(data, 'workingHours', 300)
+        && isOptStr(data, 'escalationRules', 2000)
+        && isOptStr(data, 'avatarUrl', 500)
+        && (!('isDefault' in data) || data.isDefault is bool)
+        && (!('faqs' in data) || (data.faqs is list && data.faqs.size() <= 40))
+        && (!('knowledgeDocIds' in data) || (data.knowledgeDocIds is list && data.knowledgeDocIds.size() <= 50))
+        && (!('status' in data) || data.status in ['draft', 'published'])
+        && (!('version' in data) || (data.version is number && data.version >= 1 && data.version <= 1000))
+        && (!('versions' in data) || (data.versions is list && data.versions.size() <= 30))
+        && (!('enabledTools' in data) || (data.enabledTools is list && data.enabledTools.size() <= 30))
+        && isOptStr(data, 'closingMessage', 1000)
+        && isOptStr(data, 'transferNumber', 64)
+        && isOptStr(data, 'transferRules', 1000)
+        && (!('flowSteps' in data) || (data.flowSteps is list && data.flowSteps.size() <= 25))
+        && isOptStr(data, 'businessApiUrl', 500)
+        && (!('businessApiAuthType' in data) || data.businessApiAuthType in ['none', 'bearer', 'api_key'])
+        && isOptStr(data, 'webhookUrl', 500)
+        && (!('webhookEvents' in data) || (data.webhookEvents is list && data.webhookEvents.size() <= 10));
+    }
+
+    function isValidCall(data, ownerId) {
+      return data.ownerId == ownerId
+        && isValidId(data.id)
+        && isStr(data.agentId, 128)
+        && isStr(data.agentName, 120)
+        && data.industry in ['ecommerce', 'hospital', 'custom']
+        && isStr(data.startedAt, 64)
+        && isStr(data.endedAt, 64)
+        && data.durationSec is number && data.durationSec >= 0 && data.durationSec <= 86400
+        && data.consentAccepted is bool
+        && isStr(data.summary, 3000)
+        && isOptStr(data, 'voiceName', 80)
+        && isOptStr(data, 'language', 40)
+        && (!('avgLatencyMs' in data) || data.avgLatencyMs is number)
+        && (!('p95LatencyMs' in data) || data.p95LatencyMs is number)
+        && (!('turnCount' in data) || data.turnCount is number)
+        && (!('toolCallCount' in data) || data.toolCallCount is number)
+        && (!('channel' in data) || data.channel in ['browser', 'widget', 'twilio', 'exotel', 'sip'])
+        && (!('estimatedCostUsd' in data) || (data.estimatedCostUsd is number && data.estimatedCostUsd >= 0 && data.estimatedCostUsd <= 1000))
+        && (!('status' in data) || data.status in ['completed', 'escalated', 'dropped', 'failed'])
+        && (!('resolutionStatus' in data) || data.resolutionStatus in ['resolved', 'follow_up', 'escalated', 'unresolved'])
+        && (!('sentiment' in data) || data.sentiment in ['positive', 'neutral', 'negative'])
+        && (!('transcript' in data) || (data.transcript is list && data.transcript.size() <= 300))
+        && (!('toolCalls' in data) || (data.toolCalls is list && data.toolCalls.size() <= 100));
+    }
+
+    function isValidAppointment(data, ownerId) {
+      return data.ownerId == ownerId
+        && isValidId(data.id)
+        && data.patientName is string && data.patientName.size() >= 1 && data.patientName.size() <= 140
+        && isOptStr(data, 'patientPhone', 40)
+        && isStr(data.doctorId, 64)
+        && isStr(data.doctorName, 140)
+        && isStr(data.departmentName, 120)
+        && isStr(data.date, 32)
+        && isStr(data.timeSlot, 32)
+        && (!('consultationFee' in data) || (data.consultationFee is number && data.consultationFee >= 0))
+        && isOptStr(data, 'reason', 500)
+        && data.status in ['scheduled', 'rescheduled', 'cancelled', 'completed']
+        && data.bookingType in ['consultation', 'diagnostic']
+        && isOptStr(data, 'diagnosticTestName', 140)
+        && isStr(data.createdAt, 64)
+        && isStr(data.updatedAt, 64);
+    }
+
+    function isValidTicket(data, ownerId) {
+      return data.ownerId == ownerId
+        && isValidId(data.id)
+        && data.source in ['ecommerce', 'hospital', 'custom']
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 140
+        && isOptStr(data, 'referenceId', 80)
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 200
+        && isOptStr(data, 'description', 2000)
+        && data.priority in ['low', 'medium', 'high', 'urgent']
+        && data.status in ['open', 'in_progress', 'escalated', 'resolved']
+        && isStr(data.createdAt, 64)
+        && isStr(data.updatedAt, 64);
+    }
+
+    function isValidKnowledgeDoc(data, ownerId) {
+      return data.ownerId == ownerId
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.sourceType in ['pdf', 'txt', 'csv', 'url', 'manual']
+        && isOptStr(data, 'sourceLabel', 500)
+        && data.category in ['ecommerce', 'hospital', 'general']
+        && data.content is string && data.content.size() <= 15000
+        && data.charCount is number && data.charCount >= 0 && data.charCount <= 15000
+        && isStr(data.createdAt, 64);
+    }
+
+    function isValidDatasetShard(data, ownerId) {
+      return data.ownerId == ownerId
+        && isStr(data.kind, 64)
+        && data.items is list && data.items.size() <= 120
+        && isStr(data.updatedAt, 64);
+    }
+
+    // Tenant root workspace document
+    match /users/{ownerId} {
+      allow get: if isValidId(ownerId) && isOwner(ownerId);
+      allow create: if isValidId(ownerId) && isVerifiedOwner(ownerId)
+        && incoming().keys().hasAll(['ownerId', 'workspaceName', 'defaultLanguage', 'recordingConsentRequired', 'strictPrivacyGuard', 'seeded', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'workspaceName', 'defaultLanguage', 'recordingConsentRequired', 'strictPrivacyGuard', 'emergencyNumber', 'preferredModel', 'voiceEngine', 'currency', 'activeOrgId', 'onboardingCompleted', 'seeded', 'createdAt', 'updatedAt'])
+        && isValidWorkspace(incoming(), ownerId);
+      allow update: if isValidId(ownerId) && isVerifiedOwner(ownerId)
+        && isValidWorkspace(incoming(), ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['workspaceName', 'defaultLanguage', 'recordingConsentRequired', 'strictPrivacyGuard', 'emergencyNumber', 'preferredModel', 'voiceEngine', 'currency', 'activeOrgId', 'onboardingCompleted', 'seeded', 'updatedAt']);
+
+      // Voice agents subcollection
+      match /agents/{agentId} {
+        allow get: if isValidId(ownerId) && isValidId(agentId) && isOwner(ownerId);
+        allow list: if isOwner(ownerId);
+        allow create: if isValidId(ownerId) && isValidId(agentId) && isVerifiedOwner(ownerId)
+          && incoming().keys().hasAll(['id', 'ownerId', 'name', 'businessName', 'industry', 'voiceName', 'voiceGender', 'language', 'systemPrompt', 'createdAt', 'updatedAt'])
+          && isValidAgent(incoming(), ownerId);
+        allow update: if isValidId(ownerId) && isValidId(agentId) && isVerifiedOwner(ownerId)
+          && isValidAgent(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'businessName', 'industry', 'voiceName', 'voiceGender', 'language', 'personality', 'systemPrompt', 'greetingMessage', 'closingMessage', 'businessInfo', 'workingHours', 'escalationRules', 'faqs', 'knowledgeDocIds', 'avatarUrl', 'isDefault', 'status', 'version', 'versions', 'enabledTools', 'transferNumber', 'transferRules', 'flowSteps', 'businessApiUrl', 'businessApiAuthType', 'webhookUrl', 'webhookEvents', 'updatedAt']);
+        allow delete: if isValidId(ownerId) && isValidId(agentId) && isVerifiedOwner(ownerId);
+      }
+
+      // Recorded live calls & transcripts
+      match /calls/{callId} {
+        allow get: if isValidId(ownerId) && isValidId(callId) && isOwner(ownerId);
+        allow list: if isOwner(ownerId);
+        allow create: if isValidId(ownerId) && isValidId(callId) && isVerifiedOwner(ownerId)
+          && isValidCall(incoming(), ownerId);
+        allow update: if isValidId(ownerId) && isValidId(callId) && isVerifiedOwner(ownerId)
+          && isValidCall(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().diff(existing()).affectedKeys().hasOnly(['summary', 'sentiment', 'resolutionStatus', 'status', 'transcript', 'toolCalls']);
+        allow delete: if isValidId(ownerId) && isValidId(callId) && isVerifiedOwner(ownerId);
+      }
+
+      // Hospital appointments & diagnostic test bookings
+      match /appointments/{appointmentId} {
+        allow get: if isValidId(ownerId) && isValidId(appointmentId) && isOwner(ownerId);
+        allow list: if isOwner(ownerId);
+        allow create: if isValidId(ownerId) && isValidId(appointmentId) && isVerifiedOwner(ownerId)
+          && isValidAppointment(incoming(), ownerId);
+        allow update: if isValidId(ownerId) && isValidId(appointmentId) && isVerifiedOwner(ownerId)
+          && isValidAppointment(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['date', 'timeSlot', 'status', 'reason', 'updatedAt']);
+        allow delete: if isValidId(ownerId) && isValidId(appointmentId) && isVerifiedOwner(ownerId);
+      }
+
+      // Support tickets & receptionist escalations
+      match /tickets/{ticketId} {
+        allow get: if isValidId(ownerId) && isValidId(ticketId) && isOwner(ownerId);
+        allow list: if isOwner(ownerId);
+        allow create: if isValidId(ownerId) && isValidId(ticketId) && isVerifiedOwner(ownerId)
+          && isValidTicket(incoming(), ownerId);
+        allow update: if isValidId(ownerId) && isValidId(ticketId) && isVerifiedOwner(ownerId)
+          && isValidTicket(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'priority', 'description', 'subject', 'updatedAt']);
+        allow delete: if isValidId(ownerId) && isValidId(ticketId) && isVerifiedOwner(ownerId);
+      }
+
+      // Knowledge base documents
+      match /knowledge/{docId} {
+        allow get: if isValidId(ownerId) && isValidId(docId) && isOwner(ownerId);
+        allow list: if isOwner(ownerId);
+        allow create: if isValidId(ownerId) && isValidId(docId) && isVerifiedOwner(ownerId)
+          && isValidKnowledgeDoc(incoming(), ownerId);
+        allow update: if isValidId(ownerId) && isValidId(docId) && isVerifiedOwner(ownerId)
+          && isValidKnowledgeDoc(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'charCount', 'category', 'sourceLabel']);
+        allow delete: if isValidId(ownerId) && isValidId(docId) && isVerifiedOwner(ownerId);
+      }
+
+      // Sharded tenant demo catalogs (products, customers, orders, doctors, integrations)
+      match /datasets/{datasetId} {
+        allow get: if isValidId(ownerId) && isValidId(datasetId) && isOwner(ownerId);
+        allow list: if isOwner(ownerId);
+        allow create: if isValidId(ownerId) && isValidId(datasetId) && isVerifiedOwner(ownerId)
+          && isValidDatasetShard(incoming(), ownerId);
+        allow update: if isValidId(ownerId) && isValidId(datasetId) && isVerifiedOwner(ownerId)
+          && isValidDatasetShard(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().diff(existing()).affectedKeys().hasOnly(['items', 'updatedAt']);
+      }
+
+      // Transactional appointment slot lock documents (prevents cross-tab/cross-instance double bookings)
+      match /slot_locks/{lockId} {
+        allow get: if isValidId(ownerId) && isValidId(lockId) && isOwner(ownerId);
+        allow create: if isValidId(ownerId) && isValidId(lockId) && isVerifiedOwner(ownerId)
+          && incoming().ownerId == ownerId
+          && isStr(incoming().appointmentId, 128)
+          && isStr(incoming().updatedAt, 64);
+        allow update: if isValidId(ownerId) && isValidId(lockId) && isVerifiedOwner(ownerId)
+          && incoming().ownerId == ownerId
+          && existing().ownerId == ownerId
+          && incoming().diff(existing()).affectedKeys().hasOnly(['appointmentId', 'active', 'updatedAt']);
+        allow delete: if isValidId(ownerId) && isValidId(lockId) && isVerifiedOwner(ownerId);
+      }
+
+      // Idempotent order & mutation deduplication records
+      match /idempotency/{keyId} {
+        allow get: if isValidId(ownerId) && isValidId(keyId) && isOwner(ownerId);
+        allow create: if isValidId(ownerId) && isValidId(keyId) && isVerifiedOwner(ownerId)
+          && incoming().ownerId == ownerId
+          && isStr(incoming().targetId, 128)
+          && isStr(incoming().createdAt, 64);
+      }
+    }
+  }
+}

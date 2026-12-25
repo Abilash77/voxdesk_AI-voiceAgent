@@ -1,0 +1,87 @@
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  voxdesk:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - REDIS_URL=redis://redis:6379
+      - MAX_CONCURRENT_SESSIONS=100
+      - VOICE_ENGINE_DEFAULT=gemini_live
+      - TELEPHONY_LIVE_APPROVED=false
+      - BILLING_LIVE_APPROVED=false
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - voxdesk
+
+  # Optional self-hosted open-source voice worker (run with: docker compose --profile local-voice up -d)
+  local-voice:
+    profiles: ["local-voice"]
+    build:
+      context: ../local-voice-engine
+      dockerfile: Dockerfile.local-voice
+    restart: unless-stopped
+    environment:
+      - OLLAMA_URL=http://ollama:11434
+      - OLLAMA_MODEL=llama3.2:3b
+      - WHISPER_MODEL=small
+      - TTS_ENGINE=piper
+    expose:
+      - "8081"
+    depends_on:
+      - ollama
+
+  ollama:
+    profiles: ["local-voice"]
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - ollama_data:/root/.ollama
+    expose:
+      - "11434"
+
+volumes:
+  redis_data:
+  caddy_data:
+  caddy_config:
+  ollama_data:

@@ -1,0 +1,61 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: voxdesk
+  annotations:
+    run.googleapis.com/ingress: all
+spec:
+  template:
+    metadata:
+      annotations:
+        # IMPORTANT: Keep maxScale=1 until Google Cloud Memorystore (Redis) is provisioned
+        # and connected via Serverless VPC Access connector (`REDIS_URL` secret).
+        # Once `/api/ready` reports `store.multiInstanceReady: true`, maxScale may be raised.
+        autoscaling.knative.dev/minScale: "0"
+        autoscaling.knative.dev/maxScale: "1"
+        run.googleapis.com/sessionAffinity: "true"
+        run.googleapis.com/execution-environment: gen2
+        # Uncomment when VPC connector + Memorystore Redis are ready:
+        # run.googleapis.com/vpc-access-connector: projects/YOUR_PROJECT_ID/locations/asia-southeast1/connectors/voxdesk-vpc
+        # run.googleapis.com/vpc-access-egress: private-ranges-only
+    spec:
+      timeoutSeconds: 3600
+      containerConcurrency: 80
+      containers:
+        - image: gcr.io/YOUR_PROJECT_ID/voxdesk:latest
+          ports:
+            - containerPort: 3000
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: MAX_CONCURRENT_SESSIONS
+              value: "100"
+            - name: VOICE_ENGINE_DEFAULT
+              value: gemini_live
+            - name: TELEPHONY_LIVE_APPROVED
+              value: "false"
+            - name: BILLING_LIVE_APPROVED
+              value: "false"
+            # Inject sensitive values from Google Secret Manager (never commit raw keys):
+            # - name: GEMINI_API_KEY
+            #   valueFrom: { secretKeyRef: { name: voxdesk-gemini-key, key: latest } }
+            # - name: REDIS_URL
+            #   valueFrom: { secretKeyRef: { name: voxdesk-redis-url, key: latest } }
+            # - name: WIDGET_SIGNING_SECRET
+            #   valueFrom: { secretKeyRef: { name: voxdesk-widget-secret, key: latest } }
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /api/ready
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          resources:
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"

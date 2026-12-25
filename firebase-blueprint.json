@@ -1,0 +1,181 @@
+{
+  "entities": {
+    "WorkspaceProfile": {
+      "title": "WorkspaceProfile",
+      "description": "Tenant workspace metadata and preferences.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "defaultLanguage": { "type": "string", "enum": ["auto", "en", "hi", "te"] },
+        "recordingConsentRequired": { "type": "boolean" },
+        "strictPrivacyGuard": { "type": "boolean" },
+        "emergencyNumber": { "type": "string", "maxLength": 40 },
+        "preferredModel": { "type": "string", "maxLength": 64 },
+        "currency": { "type": "string", "enum": ["INR", "USD"] },
+        "seeded": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "workspaceName", "defaultLanguage", "recordingConsentRequired", "strictPrivacyGuard", "seeded", "createdAt", "updatedAt"]
+    },
+    "VoiceAgent": {
+      "title": "VoiceAgent",
+      "description": "Configurable AI voice support agent.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "businessName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "industry": { "type": "string", "enum": ["ecommerce", "hospital", "custom"] },
+        "voiceName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "voiceGender": { "type": "string", "enum": ["female", "male"] },
+        "language": { "type": "string", "enum": ["auto", "en", "hi", "te"] },
+        "personality": { "type": "string", "maxLength": 1000 },
+        "systemPrompt": { "type": "string", "maxLength": 8000 },
+        "greetingMessage": { "type": "string", "maxLength": 1000 },
+        "businessInfo": { "type": "string", "maxLength": 4000 },
+        "workingHours": { "type": "string", "maxLength": 300 },
+        "escalationRules": { "type": "string", "maxLength": 2000 },
+        "faqs": { "type": "array" },
+        "knowledgeDocIds": { "type": "array" },
+        "avatarUrl": { "type": "string", "maxLength": 500 },
+        "isDefault": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "ownerId", "name", "businessName", "industry", "voiceName", "voiceGender", "language", "systemPrompt", "createdAt", "updatedAt"]
+    },
+    "CallRecord": {
+      "title": "CallRecord",
+      "description": "Completed live voice call log with latency, transcript, tool activity, and automatic summary.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "agentId": { "type": "string", "maxLength": 128 },
+        "agentName": { "type": "string", "maxLength": 120 },
+        "industry": { "type": "string", "enum": ["ecommerce", "hospital", "custom"] },
+        "voiceName": { "type": "string", "maxLength": 80 },
+        "language": { "type": "string", "maxLength": 40 },
+        "startedAt": { "type": "string", "maxLength": 64 },
+        "endedAt": { "type": "string", "maxLength": 64 },
+        "durationSec": { "type": "number" },
+        "avgLatencyMs": { "type": "number" },
+        "turnCount": { "type": "number" },
+        "toolCallCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["completed", "escalated", "dropped", "failed"] },
+        "resolutionStatus": { "type": "string", "enum": ["resolved", "follow_up", "escalated", "unresolved"] },
+        "consentAccepted": { "type": "boolean" },
+        "summary": { "type": "string", "maxLength": 3000 },
+        "sentiment": { "type": "string", "enum": ["positive", "neutral", "negative"] },
+        "transcript": { "type": "array" },
+        "toolCalls": { "type": "array" }
+      },
+      "required": ["id", "ownerId", "agentId", "agentName", "industry", "startedAt", "endedAt", "durationSec", "consentAccepted", "summary"]
+    },
+    "Appointment": {
+      "title": "Appointment",
+      "description": "Synthetic patient appointment or diagnostic test booking.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "patientPhone": { "type": "string", "maxLength": 40 },
+        "doctorId": { "type": "string", "maxLength": 64 },
+        "doctorName": { "type": "string", "maxLength": 140 },
+        "departmentName": { "type": "string", "maxLength": 120 },
+        "date": { "type": "string", "maxLength": 32 },
+        "timeSlot": { "type": "string", "maxLength": 32 },
+        "consultationFee": { "type": "number" },
+        "reason": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["scheduled", "rescheduled", "cancelled", "completed"] },
+        "bookingType": { "type": "string", "enum": ["consultation", "diagnostic"] },
+        "diagnosticTestName": { "type": "string", "maxLength": 140 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "ownerId", "patientName", "doctorId", "doctorName", "departmentName", "date", "timeSlot", "status", "bookingType", "createdAt", "updatedAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Customer complaint, follow-up, or receptionist escalation ticket.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "source": { "type": "string", "enum": ["ecommerce", "hospital", "custom"] },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "referenceId": { "type": "string", "maxLength": 80 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "urgent"] },
+        "status": { "type": "string", "enum": ["open", "in_progress", "escalated", "resolved"] },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "ownerId", "source", "customerName", "subject", "priority", "status", "createdAt", "updatedAt"]
+    },
+    "KnowledgeDoc": {
+      "title": "KnowledgeDoc",
+      "description": "Extracted business document from PDF, TXT, CSV, URL, or manual input.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "sourceType": { "type": "string", "enum": ["pdf", "txt", "csv", "url", "manual"] },
+        "sourceLabel": { "type": "string", "maxLength": 500 },
+        "category": { "type": "string", "enum": ["ecommerce", "hospital", "general"] },
+        "content": { "type": "string", "maxLength": 15000 },
+        "charCount": { "type": "number" },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "ownerId", "title", "sourceType", "category", "content", "charCount", "createdAt"]
+    },
+    "DatasetShard": {
+      "title": "DatasetShard",
+      "description": "Quota-efficient sharded demonstration records (products, customers, orders, hospital catalog, integrations).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "maxLength": 64 },
+        "items": { "type": "array" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "kind", "items", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{ownerId}": {
+      "schema": "WorkspaceProfile",
+      "description": "Tenant workspace settings and seed flag."
+    },
+    "/users/{ownerId}/agents/{agentId}": {
+      "schema": "VoiceAgent",
+      "description": "Tenant custom and flagship voice agents."
+    },
+    "/users/{ownerId}/calls/{callId}": {
+      "schema": "CallRecord",
+      "description": "Recorded live voice call history, transcripts, and tool logs."
+    },
+    "/users/{ownerId}/appointments/{appointmentId}": {
+      "schema": "Appointment",
+      "description": "Hospital consultation and diagnostic appointments."
+    },
+    "/users/{ownerId}/tickets/{ticketId}": {
+      "schema": "SupportTicket",
+      "description": "Support tickets and receptionist escalations."
+    },
+    "/users/{ownerId}/knowledge/{docId}": {
+      "schema": "KnowledgeDoc",
+      "description": "Knowledge base documents for RAG tool lookup."
+    },
+    "/users/{ownerId}/datasets/{datasetId}": {
+      "schema": "DatasetShard",
+      "description": "Compact tenant demonstration data shards."
+    }
+  }
+}

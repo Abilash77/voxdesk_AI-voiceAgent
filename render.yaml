@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: voxdesk
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: >-
+      node -e 'const fs = require("node:fs"); const config = JSON.parse(process.env.FIREBASE_WEB_CONFIG); if (!config.apiKey || !config.authDomain || !config.projectId || !config.firestoreDatabaseId) throw new Error("Incomplete Firebase web configuration"); fs.writeFileSync("firebase-applet-config.json", JSON.stringify(config));'
+      && npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 24.24.0
+      - key: NODE_ENV
+        value: production
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: FIREBASE_WEB_CONFIG
+        sync: false
+      - key: WIDGET_SIGNING_SECRET
+        generateValue: true
+      - key: WEBHOOK_SIGNING_SECRET
+        generateValue: true
+      - key: TELEPHONY_LIVE_APPROVED
+        value: "false"
+      - key: BILLING_LIVE_APPROVED
+        value: "false"

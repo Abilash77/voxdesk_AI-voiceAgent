@@ -1,0 +1,290 @@
+{
+  "generatedAt": "2026-12-21T16:52:27.923Z",
+  "environment": {
+    "nodeVersion": "v22.24.0",
+    "geminiConfigured": true,
+    "liveModel": "gemini-4-live",
+    "ttsModel": "gemini-3.8-flash-lite-tts",
+    "estimatedLinearCostPerMinUsd": 0.023,
+    "javaInstalled": false,
+    "dockerInstalled": false,
+    "physicalMicrophoneAvailable": false
+  },
+  "summary": {
+    "totalChecks": 25,
+    "passed": 25,
+    "failed": 0
+  },
+  "checks": [
+    {
+      "category": "security",
+      "name": "widget_token_valid",
+      "passed": true,
+      "detail": "Minted & verified widget token with jti nonce"
+    },
+    {
+      "category": "security",
+      "name": "widget_replay_blocked",
+      "passed": true,
+      "detail": "Reused jti widget token rejected"
+    },
+    {
+      "category": "security",
+      "name": "widget_expired_rejected",
+      "passed": true,
+      "detail": "Expired widget token rejected"
+    },
+    {
+      "category": "security",
+      "name": "widget_tampered_rejected",
+      "passed": true,
+      "detail": "Tampered HMAC signature rejected"
+    },
+    {
+      "category": "security",
+      "name": "secret_rotation_keyring",
+      "passed": true,
+      "detail": "Token signed with previous rotated secret accepted via keyring"
+    },
+    {
+      "category": "security",
+      "name": "api_key_valid",
+      "passed": true,
+      "detail": "Active API key verified"
+    },
+    {
+      "category": "security",
+      "name": "api_key_revoked_blocked",
+      "passed": true,
+      "detail": "Revoked API key blocked"
+    },
+    {
+      "category": "security",
+      "name": "api_key_expired_blocked",
+      "passed": true,
+      "detail": "Expired API key blocked"
+    },
+    {
+      "category": "security",
+      "name": "per_org_rate_limit",
+      "passed": true,
+      "detail": "Exceeded per-org quota returned allowed=false"
+    },
+    {
+      "category": "security",
+      "name": "domain_allowlist",
+      "passed": true,
+      "detail": "Allowlist accepted subdomain and rejected untrusted domain"
+    },
+    {
+      "category": "security",
+      "name": "ssrf_private_ip_block",
+      "passed": true,
+      "detail": "Blocked loopback, metadata, RFC1918; allowed public IP"
+    },
+    {
+      "category": "security",
+      "name": "prompt_injection_detect",
+      "passed": true,
+      "detail": "Prompt injection flagged"
+    },
+    {
+      "category": "security",
+      "name": "pii_redaction",
+      "passed": true,
+      "detail": "Card and OTP masked"
+    },
+    {
+      "category": "security",
+      "name": "audit_log_recorded",
+      "passed": true,
+      "detail": "Tenant-scoped audit event recorded"
+    },
+    {
+      "category": "telephony",
+      "name": "mulaw_pcm16_roundtrip_snr",
+      "passed": true,
+      "detail": "G.711 μ-law 8kHz <-> PCM16 16kHz SNR=18.34 dB"
+    },
+    {
+      "category": "telephony",
+      "name": "pcm24k_to_mulaw8k_size",
+      "passed": true,
+      "detail": "24kHz PCM16 -> 8kHz μ-law exact frame count=1600 bytes"
+    },
+    {
+      "category": "telephony",
+      "name": "twilio_hmac_sha1_verify",
+      "passed": true,
+      "detail": "Twilio X-Twilio-Signature valid accepted & tampered rejected"
+    },
+    {
+      "category": "telephony",
+      "name": "exotel_hmac_sha256_verify",
+      "passed": true,
+      "detail": "Exotel HMAC-SHA256 valid accepted & tampered rejected"
+    },
+    {
+      "category": "telephony",
+      "name": "outbound_gate_dnd_consent",
+      "passed": true,
+      "detail": "DND=blocked_dnd, NoConsent=blocked_no_consent, Unapproved=awaiting_credentials"
+    },
+    {
+      "category": "telephony",
+      "name": "idempotency_and_retry",
+      "passed": true,
+      "detail": "Idempotency hit=true, retry succeeded on attempt 2"
+    },
+    {
+      "category": "billing",
+      "name": "verified_gemini_pricing",
+      "passed": true,
+      "detail": "1m linear=$0.023, 5m adjusted=$0.184"
+    },
+    {
+      "category": "billing",
+      "name": "razorpay_webhook_verify",
+      "passed": true,
+      "detail": "Razorpay HMAC-SHA256 verified"
+    },
+    {
+      "category": "billing",
+      "name": "stripe_webhook_verify",
+      "passed": true,
+      "detail": "Stripe HMAC-SHA256 + timestamp replay window verified"
+    },
+    {
+      "category": "billing",
+      "name": "hard_cap_enforcement",
+      "passed": true,
+      "detail": "Cap=$0.05, Metered=$0.1104, allowed=false"
+    },
+    {
+      "category": "concurrency",
+      "name": "ramp_5_to_100_zero_errors",
+      "passed": true,
+      "detail": "All 5/10/25/50/100 local store & lock tiers completed with 0 errors"
+    }
+  ],
+  "codecMetrics": {
+    "mulawRoundtripSnrDb": 18.34,
+    "pcm24kToMulaw8kBytes": 1600
+  },
+  "concurrencyRampLocalServerLayer": {
+    "note": "Exercises local session registry, optimistic locks, and cleanup — NOT external Gemini concurrent API quota.",
+    "tiers": [
+      {
+        "concurrentSessions": 5,
+        "totalMs": 4,
+        "throughputSessionsPerSec": 1250,
+        "errors": 0,
+        "p50Ms": 2.64,
+        "p95Ms": 2.99,
+        "p99Ms": 2.99,
+        "heapDeltaMb": 0.06
+      },
+      {
+        "concurrentSessions": 10,
+        "totalMs": 4,
+        "throughputSessionsPerSec": 2500,
+        "errors": 0,
+        "p50Ms": 2.6,
+        "p95Ms": 3.92,
+        "p99Ms": 3.92,
+        "heapDeltaMb": 0.08
+      },
+      {
+        "concurrentSessions": 25,
+        "totalMs": 8,
+        "throughputSessionsPerSec": 3125,
+        "errors": 0,
+        "p50Ms": 4.69,
+        "p95Ms": 7.5,
+        "p99Ms": 7.5,
+        "heapDeltaMb": 0.14
+      },
+      {
+        "concurrentSessions": 50,
+        "totalMs": 21,
+        "throughputSessionsPerSec": 2381,
+        "errors": 0,
+        "p50Ms": 9.84,
+        "p95Ms": 16.43,
+        "p99Ms": 17.72,
+        "heapDeltaMb": 0.26
+      },
+      {
+        "concurrentSessions": 100,
+        "totalMs": 47,
+        "throughputSessionsPerSec": 2127.7,
+        "errors": 0,
+        "p50Ms": 25,
+        "p95Ms": 43.94,
+        "p99Ms": 45.34,
+        "heapDeltaMb": 0.52
+      }
+    ]
+  },
+  "livePcmAudioProbes": {
+    "note": "Synthesized 16kHz PCM audio streamed into gemini-4-live. Excludes browser microphone capture, physical room acoustics, and AudioContext jitter buffer.",
+    "probes": [
+      {
+        "label": "english_order_status",
+        "language": "en-US",
+        "executed": true,
+        "ttsSynthesisMs": 2672,
+        "pcmBytesSent": 107840,
+        "wsConnectMs": 342,
+        "endOfAudioToFirstAudioMs": 487,
+        "endOfAudioToTurnCompleteMs": 4211,
+        "audioBytesReceived": 178082,
+        "outputTranscript": "I can certainly help you track down the status of order 10001 for you."
+      },
+      {
+        "label": "hindi_support",
+        "language": "hi-IN",
+        "executed": true,
+        "ttsSynthesisMs": 1915,
+        "pcmBytesSent": 82880,
+        "wsConnectMs": 322,
+        "endOfAudioToFirstAudioMs": 519,
+        "endOfAudioToTurnCompleteMs": 5120,
+        "audioBytesReceived": 220800,
+        "outputTranscript": "नमस्ते! अपना ऑर्डर स्टेटस चेक करने के लिए कृपया अपना ऑर्डर नंबर बताएं।"
+      },
+      {
+        "label": "telugu_support",
+        "language": "te-IN",
+        "executed": true,
+        "ttsSynthesisMs": 2371,
+        "pcmBytesSent": 89920,
+        "wsConnectMs": 331,
+        "endOfAudioToFirstAudioMs": 552,
+        "endOfAudioToTurnCompleteMs": 4858,
+        "audioBytesReceived": 205442,
+        "outputTranscript": "క్షమించండి, మీ అపాయింట్మెంట్ వివరాలు చూడటానికి మీ వివరాలు తెలపగలరా?"
+      }
+    ],
+    "endOfAudioToFirstAudioMs": {
+      "samples": [
+        487,
+        519,
+        552
+      ],
+      "p50": 519,
+      "p95": 552,
+      "p99": 552
+    },
+    "endOfAudioToTurnCompleteMs": {
+      "samples": [
+        4211,
+        5120,
+        4858
+      ],
+      "p50": 4858,
+      "p95": 5120,
+      "p99": 5120
+    }
+  }
+}

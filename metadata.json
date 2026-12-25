@@ -1,0 +1,6 @@
+{
+  "name": "VoxDesk",
+  "description": "AI Voice Calling Agent SaaS platform for e-commerce and hospital customer support powered by Gemini Live API, WebSocket audio streaming, and Firebase.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

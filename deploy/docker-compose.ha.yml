@@ -1,0 +1,91 @@
+# High-Availability 2-Replica Docker Compose (Shared Redis + Caddy Load Balancer)
+# Usage: docker compose -f deploy/docker-compose.ha.yml up -d --build
+# NOTE: Docker binary is not installed in the sandbox environment; run on a staging/production Docker host.
+
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:-change_me_redis}"]
+    volumes:
+      - redis_ha_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"${REDIS_PASSWORD:-change_me_redis}\" ping | grep PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  voxdesk-a:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - REDIS_URL=redis://:${REDIS_PASSWORD:-change_me_redis}@redis:6379
+      - MAX_CONCURRENT_SESSIONS=100
+      - TELEPHONY_LIVE_APPROVED=false
+      - BILLING_LIVE_APPROVED=false
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  voxdesk-b:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - REDIS_URL=redis://:${REDIS_PASSWORD:-change_me_redis}@redis:6379
+      - MAX_CONCURRENT_SESSIONS=100
+      - TELEPHONY_LIVE_APPROVED=false
+      - BILLING_LIVE_APPROVED=false
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    command:
+      - sh
+      - -c
+      - |
+        cat <<'EOF' >/etc/caddy/Caddyfile
+        :80 {
+          reverse_proxy voxdesk-a:3000 voxdesk-b:3000 {
+            lb_policy cookie voxdesk_affinity
+            health_uri /api/health
+            health_interval 15s
+          }
+        }
+        EOF
+        caddy run --config /etc/caddy/Caddyfile
+    depends_on:
+      - voxdesk-a
+      - voxdesk-b
+
+volumes:
+  redis_ha_data:
